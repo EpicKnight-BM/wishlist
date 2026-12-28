@@ -282,6 +282,7 @@ export interface Database {
       is_group_member: { Args: { p_group_id: string }; Returns: boolean };
       item_has_claims: { Args: { p_item_id: string }; Returns: boolean };
       delete_group: { Args: { p_group_id: string }; Returns: void };
+      reset_invite_code: { Args: { p_group_id: string }; Returns: string };
       can_act_as: { Args: { p_target_user_id: string; p_acting_user_id: string }; Returns: boolean };
       can_manage_wishlist: { Args: { p_wishlist_id: string; p_acting_user_id: string }; Returns: boolean };
     };
