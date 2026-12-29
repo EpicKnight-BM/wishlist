@@ -7,7 +7,11 @@ import type { Item, Claim, User } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { IconX, IconMinus, IconPlus } from "@tabler/icons-react";
+import { IconX, IconMinus, IconPencil, IconPlus } from "@tabler/icons-react";
+import { itemChanges } from "@/lib/item-changes";
+import EditItemForm from "./EditItemForm";
+import ItemChangesNote from "./ItemChangesNote";
+import ReceivedToggle from "./ReceivedToggle";
 import RemoveItemConfirm from "./RemoveItemConfirm";
 
 interface Props {
@@ -16,14 +20,18 @@ interface Props {
   currentUserId: string;
   isOwner: boolean;
   ownerName: string;
+  /** The owner, or whoever manages the owner's profile */
+  canManageList: boolean;
+  occasionPassed: boolean;
 }
 
-export default function ItemCard({ item, claims, currentUserId, isOwner, ownerName }: Props) {
+export default function ItemCard({ item, claims, currentUserId, isOwner, ownerName, canManageList, occasionPassed }: Props) {
   const router = useRouter();
   const supabase = createClient();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [removing, setRemoving] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [claimQty, setClaimQty] = useState(1);
 
   const totalClaimed = claims.reduce((sum, c) => sum + c.quantity_claimed, 0);
@@ -42,6 +50,8 @@ export default function ItemCard({ item, claims, currentUserId, isOwner, ownerNa
           ? "Someone just claimed this. The list now shows what's left."
           : dbError.message.includes("ITEM_REMOVED")
             ? "This item was just removed from the list."
+            : dbError.message.includes("ITEM_RECEIVED")
+              ? `${ownerName} has this now.`
             : "That didn't work. Please try again."
       );
     }
@@ -70,8 +80,10 @@ export default function ItemCard({ item, claims, currentUserId, isOwner, ownerNa
     await save(supabase.from("claims").update({ is_purchased: isPurchased }).eq("id", myClaim.id));
   }
 
-  const canEdit = item.added_by_user_id === currentUserId;
+  // Secret gifts belong to the giver who added them, everything else to the list's owner
   const isRemoved = Boolean(item.removed_at);
+  const isReceived = Boolean(item.received_at);
+  const canEdit = !isRemoved && (item.is_secret_gift ? item.added_by_user_id === currentUserId : canManageList);
 
   return (
     <Card size="sm">
@@ -97,21 +109,33 @@ export default function ItemCard({ item, claims, currentUserId, isOwner, ownerNa
             </div>
           </div>
 
-          {/* Delete button (item adder only) */}
-          {canEdit && !isRemoved && (
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              onClick={() => setRemoving(true)}
-              disabled={loading}
-              title="Remove item"
-              className="shrink-0"
-            >
-              <IconX />
-            </Button>
+          {canEdit && !editing && (
+            <div className="flex shrink-0 -mr-2">
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                onClick={() => { setEditing(true); setRemoving(false); }}
+                disabled={loading}
+                title="Edit item"
+                aria-label="Edit item"
+              >
+                <IconPencil />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                onClick={() => setRemoving(true)}
+                disabled={loading}
+                title="Remove item"
+                aria-label="Remove item"
+              >
+                <IconX />
+              </Button>
+            </div>
           )}
         </div>
 
+        {editing && <EditItemForm item={item} isForYou={isOwner} onClose={() => setEditing(false)} />}
         {removing && <RemoveItemConfirm itemId={item.id} isForYou={isOwner} onCancel={() => setRemoving(false)} />}
 
         {/* Only people who had claimed the item still see it after it's removed */}
@@ -136,9 +160,30 @@ export default function ItemCard({ item, claims, currentUserId, isOwner, ownerNa
           </a>
         )}
 
+        {canEdit && !item.is_secret_gift && !editing && (
+          <ReceivedToggle
+            itemId={item.id}
+            received={isReceived}
+            isForYou={isOwner}
+            occasionPassed={occasionPassed}
+          />
+        )}
+
         {/* Claim section — not shown to owner at all */}
         {!isOwner && (
           <div className="pt-2 border-t border-border space-y-2">
+            {isReceived && !canEdit && (
+              <p className="text-sm text-foreground">✅ {ownerName} has this now.</p>
+            )}
+            {myClaim && !isRemoved && (
+              <ItemChangesNote claimId={myClaim.id} changes={itemChanges(myClaim.seen_item, item)} />
+            )}
+            {totalClaimed > item.quantity && !isRemoved && !isReceived && (
+              <p className="bg-muted border border-border p-3 text-sm text-foreground">
+                {ownerName} now wants {item.quantity}, but {totalClaimed} are being given.
+              </p>
+            )}
+
             {/* Who claimed */}
             {claims.length > 0 ? (
               <div className="space-y-1">
@@ -158,15 +203,15 @@ export default function ItemCard({ item, claims, currentUserId, isOwner, ownerNa
                 ))}
               </div>
             ) : (
-              <p className="text-xs text-muted-foreground">Still free</p>
+              !isReceived && <p className="text-xs text-muted-foreground">Still free</p>
             )}
 
             {/* Availability */}
-            {item.quantity > 1 && !isRemoved && (
+            {item.quantity > 1 && available >= 0 && !isRemoved && !isReceived && (
               <p className="text-xs text-muted-foreground">{available} of {item.quantity} still available</p>
             )}
 
-            {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
+            {error && !isReceived && <p role="alert" className="text-xs text-destructive">{error}</p>}
 
             {/* Free → "I'll get this" → "I bought it" */}
             {myClaim?.is_purchased ? (
@@ -175,14 +220,16 @@ export default function ItemCard({ item, claims, currentUserId, isOwner, ownerNa
               </Button>
             ) : myClaim ? (
               <div className="flex flex-wrap gap-2">
-                <Button onClick={() => handleSetPurchased(true)} disabled={loading} className="flex-1">
-                  I bought it
-                </Button>
+                {!isReceived && (
+                  <Button onClick={() => handleSetPurchased(true)} disabled={loading} className="flex-1">
+                    I bought it
+                  </Button>
+                )}
                 <Button variant="ghost" onClick={handleUnclaim} disabled={loading} className="px-3">
                   Changed my mind
                 </Button>
               </div>
-            ) : available > 0 && !isRemoved ? (
+            ) : available > 0 && !isRemoved && !isReceived ? (
               <div className="flex gap-2">
                 {available > 1 && (
                   <div className="flex items-center border border-input">
@@ -212,7 +259,7 @@ export default function ItemCard({ item, claims, currentUserId, isOwner, ownerNa
                 </Button>
               </div>
             ) : (
-              <p className="text-xs text-center text-muted-foreground italic">Taken</p>
+              !isReceived && <p className="text-xs text-center text-muted-foreground italic">Taken</p>
             )}
           </div>
         )}

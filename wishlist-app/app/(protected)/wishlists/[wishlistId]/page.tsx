@@ -6,6 +6,7 @@ import ItemCard from "@/components/items/ItemCard";
 import AddItemForm from "@/components/items/AddItemForm";
 import AddSecretItemForm from "@/components/items/AddSecretItemForm";
 import MemberList from "@/components/groups/MemberList";
+import EditWishlistButton from "@/components/wishlists/EditWishlistButton";
 
 interface Props {
   params: Promise<{ wishlistId: string }>;
@@ -64,6 +65,8 @@ export default async function WishlistDetailPage({ params, searchParams }: Props
   const owner = wishlist.users as unknown as User;
   const managedByMe = owner.managed_by_user_id === user.id;
   const canEdit = isOwner || managedByMe;
+  const occasionPassed =
+    wishlist.occasion_date !== null && wishlist.occasion_date <= new Date().toISOString().slice(0, 10);
 
   // Fetch items — RLS hides secret gift items from owner
   const { data: items } = await supabase
@@ -118,6 +121,11 @@ export default async function WishlistDetailPage({ params, searchParams }: Props
         {wishlist.description && (
           <p className="text-foreground/80 mt-2">{wishlist.description}</p>
         )}
+        {canEdit && (
+          <div className="mt-3">
+            <EditWishlistButton wishlist={wishlist} />
+          </div>
+        )}
       </div>
 
       {/* Owner privacy notice */}
@@ -168,6 +176,8 @@ export default async function WishlistDetailPage({ params, searchParams }: Props
                 currentUserId={user.id}
                 isOwner={isOwner}
                 ownerName={owner.name}
+                canManageList={canEdit}
+                occasionPassed={occasionPassed}
               />
             ))}
           </div>
@@ -195,6 +205,8 @@ export default async function WishlistDetailPage({ params, searchParams }: Props
                 currentUserId={user.id}
                 isOwner={isOwner}
                 ownerName={owner.name}
+                canManageList={canEdit}
+                occasionPassed={occasionPassed}
               />
             ))}
           </div>
@@ -223,6 +235,8 @@ export default async function WishlistDetailPage({ params, searchParams }: Props
                   currentUserId={user.id}
                   isOwner={false}
                   ownerName={owner.name}
+                  canManageList={canEdit}
+                  occasionPassed={occasionPassed}
                 />
               ))}
             </div>

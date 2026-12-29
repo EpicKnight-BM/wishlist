@@ -20,11 +20,13 @@ interface Props {
   isSecret: boolean;
   /** When omitted the item is created unattached (personal item pool) */
   wishlistId?: string;
+  /** Who an unattached item is for, when not yourself (a profile you manage) */
+  forUserId?: string;
   /** Optional list of wishlists to allow inline attachment */
   wishlists?: { id: string; title: string }[];
 }
 
-export default function AddItemForm({ userId, isSecret, wishlistId, wishlists }: Props) {
+export default function AddItemForm({ userId, isSecret, wishlistId, forUserId, wishlists }: Props) {
   const router = useRouter();
   const supabase = createClient();
   const [open, setOpen] = useState(false);
@@ -52,6 +54,7 @@ export default function AddItemForm({ userId, isSecret, wishlistId, wishlists }:
     const { data: created, error: dbError } = await supabase.from("items").insert({
       wishlist_id: selectedWishlistId || null,
       added_by_user_id: userId,
+      for_user_id: forUserId ?? userId,
       is_secret_gift: isSecret,
       name: name.trim(),
       description: description.trim() || null,

@@ -3,6 +3,35 @@ export type Json = string | number | boolean | null | { [key: string]: Json } | 
 
 export type GroupRole = "admin" | "member";
 
+/** The parts of an item a giver should know about when they change */
+export type ItemSnapshot = {
+  name: string;
+  description: string | null;
+  price: number | null;
+  url: string | null;
+  quantity: number;
+};
+
+/** A row of my_gifts(): something the signed-in user is giving */
+export type MyGift = ItemSnapshot & {
+  claim_id: string;
+  item_id: string;
+  quantity_claimed: number;
+  is_purchased: boolean;
+  seen_item: ItemSnapshot | null;
+  is_secret_gift: boolean;
+  removed_at: string | null;
+  received_at: string | null;
+  person_id: string;
+  person_name: string;
+  person_image: string | null;
+  wishlist_id: string | null;
+  wishlist_title: string | null;
+  occasion_date: string | null;
+  can_open_list: boolean;
+  total_claimed: number;
+};
+
 export interface Database {
   public: {
     Tables: {
@@ -178,6 +207,8 @@ export interface Database {
           id: string;
           wishlist_id: string | null;
           added_by_user_id: string;
+          /** Whose item this is. On a wishlist, always the list's owner. */
+          for_user_id: string;
           is_secret_gift: boolean;
           name: string;
           description: string | null;
@@ -189,12 +220,15 @@ export interface Database {
           quantity: number;
           category: string | null;
           removed_at: string | null;
+          /** Set when the owner has it now, from anyone */
+          received_at: string | null;
           created_at: string;
           updated_at: string;
         };
         Insert: {
           wishlist_id?: string | null;
           added_by_user_id: string;
+          for_user_id?: string;
           is_secret_gift?: boolean;
           name: string;
           description?: string | null;
@@ -244,6 +278,8 @@ export interface Database {
           quantity_claimed: number;
           notes: string | null;
           is_purchased: boolean;
+          /** The item as the giver last saw it */
+          seen_item: ItemSnapshot | null;
           claimed_at: string;
           updated_at: string;
         };
@@ -277,11 +313,31 @@ export interface Database {
           }
         ];
       };
+      gift_notices: {
+        Row: {
+          id: string;
+          user_id: string;
+          item_name: string;
+          person_name: string;
+          created_at: string;
+        };
+        Insert: Record<string, never>;
+        Update: Record<string, never>;
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {
       is_group_member: { Args: { p_group_id: string }; Returns: boolean };
-      item_is_bought: { Args: { p_item_id: string }; Returns: boolean };
+      item_is_bought: { Args: { p_item_id: string; p_more_than?: number }; Returns: boolean };
+      set_item_received: { Args: { p_item_id: string; p_received: boolean }; Returns: undefined };
+      acknowledge_item_changes: { Args: { p_claim_id: string }; Returns: undefined };
+      gifts_lost_by_leaving: {
+        Args: { p_group_id: string };
+        Returns: { claim_id: string; item_name: string; person_name: string; is_purchased: boolean }[];
+      };
+      leave_group: { Args: { p_group_id: string; p_free_claim_ids?: string[] }; Returns: undefined };
+      my_gifts: { Args: Record<string, never>; Returns: MyGift[] };
       remove_item: { Args: { p_item_id: string }; Returns: undefined };
       delete_group: { Args: { p_group_id: string }; Returns: void };
       reset_invite_code: { Args: { p_group_id: string }; Returns: string };
@@ -299,6 +355,7 @@ export type Wishlist = Database["public"]["Tables"]["wishlists"]["Row"];
 export type WishlistGroup = Database["public"]["Tables"]["wishlist_groups"]["Row"];
 export type Item = Database["public"]["Tables"]["items"]["Row"];
 export type Claim = Database["public"]["Tables"]["claims"]["Row"];
+export type GiftNotice = Database["public"]["Tables"]["gift_notices"]["Row"];
 
 // Enriched types used in the UI
 export type GroupWithMembers = Group & {
