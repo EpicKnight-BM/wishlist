@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { todayForInput } from "@/lib/dates";
+import { CLOSING_NOTE, todayForInput } from "@/lib/dates";
 import type { Wishlist } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -92,6 +92,7 @@ export default function EditWishlistButton({ wishlist }: Props) {
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
               />
+              {date && <p className="text-xs text-muted-foreground mt-1">{CLOSING_NOTE}</p>}
             </div>
             <div>
               <Label htmlFor="wishlist-description">Description (optional)</Label>

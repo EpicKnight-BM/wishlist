@@ -29,6 +29,8 @@ export type MyGift = ItemSnapshot & {
   wishlist_title: string | null;
   occasion_date: string | null;
   can_open_list: boolean;
+  list_deleted_at: string | null;
+  list_closed_at: string | null;
   total_claimed: number;
 };
 
@@ -137,6 +139,8 @@ export interface Database {
           title: string;
           description: string | null;
           occasion_date: string | null;
+          /** Never set on rows the app can read: deleted lists only show up through my_gifts() */
+          deleted_at: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -222,6 +226,8 @@ export interface Database {
           removed_at: string | null;
           /** Set when the owner has it now, from anyone */
           received_at: string | null;
+          /** Set while the item is loose because its list closed */
+          list_closed_at: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -336,6 +342,8 @@ export interface Database {
         Args: { p_group_id: string };
         Returns: { claim_id: string; item_name: string; person_name: string; is_purchased: boolean }[];
       };
+      wishlist_has_bought_items: { Args: { p_wishlist_id: string }; Returns: boolean };
+      delete_wishlist: { Args: { p_wishlist_id: string }; Returns: undefined };
       leave_group: { Args: { p_group_id: string; p_free_claim_ids?: string[] }; Returns: undefined };
       my_gifts: { Args: Record<string, never>; Returns: MyGift[] };
       remove_item: { Args: { p_item_id: string }; Returns: undefined };
