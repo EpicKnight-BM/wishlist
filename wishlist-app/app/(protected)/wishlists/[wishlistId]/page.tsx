@@ -85,8 +85,10 @@ export default async function WishlistDetailPage({ params, searchParams }: Props
     claimsByItem.set(claim.item_id, list);
   }
 
-  const regularItems = (items ?? []).filter((i) => !i.is_secret_gift);
-  const secretItems = (items ?? []).filter((i) => i.is_secret_gift);
+  // RLS only returns removed items to people who had claimed them
+  const removedItems = (items ?? []).filter((i) => i.removed_at);
+  const regularItems = (items ?? []).filter((i) => !i.removed_at && !i.is_secret_gift);
+  const secretItems = (items ?? []).filter((i) => !i.removed_at && i.is_secret_gift);
 
   // Resolve back-link depending on navigation context
   const backHref = fromUserId ? `/people/${fromUserId}` : isOwner ? "/wishlists" : "/dashboard";
@@ -165,7 +167,7 @@ export default async function WishlistDetailPage({ params, searchParams }: Props
                 claims={claimsByItem.get(item.id) ?? []}
                 currentUserId={user.id}
                 isOwner={isOwner}
-                wishlistOwnerId={wishlist.user_id}
+                ownerName={owner.name}
               />
             ))}
           </div>
@@ -177,6 +179,27 @@ export default async function WishlistDetailPage({ params, searchParams }: Props
           </div>
         )}
       </section>
+
+      {/* Items you had claimed that are no longer on the list */}
+      {removedItems.length > 0 && (
+        <section>
+          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-4">
+            No longer on the list ({removedItems.length})
+          </h2>
+          <div className="grid gap-3">
+            {removedItems.map((item) => (
+              <ItemCard
+                key={item.id}
+                item={item as Item}
+                claims={claimsByItem.get(item.id) ?? []}
+                currentUserId={user.id}
+                isOwner={isOwner}
+                ownerName={owner.name}
+              />
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Secret gift items — only visible to non-owners */}
       {!isOwner && (
@@ -199,7 +222,7 @@ export default async function WishlistDetailPage({ params, searchParams }: Props
                   claims={claimsByItem.get(item.id) ?? []}
                   currentUserId={user.id}
                   isOwner={false}
-                  wishlistOwnerId={wishlist.user_id}
+                  ownerName={owner.name}
                 />
               ))}
             </div>

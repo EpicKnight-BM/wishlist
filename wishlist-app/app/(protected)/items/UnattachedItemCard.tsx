@@ -14,6 +14,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { IconX } from "@tabler/icons-react";
+import RemoveItemConfirm from "@/components/items/RemoveItemConfirm";
 
 interface Props {
   item: Item;
@@ -26,6 +27,7 @@ export default function UnattachedItemCard({ item, wishlists }: Props) {
   const [attaching, setAttaching] = useState(false);
   const [selected, setSelected] = useState("");
   const [loading, setLoading] = useState(false);
+  const [removing, setRemoving] = useState(false);
 
   async function handleAttach() {
     if (!selected) return;
@@ -34,13 +36,6 @@ export default function UnattachedItemCard({ item, wishlists }: Props) {
     setLoading(false);
     setAttaching(false);
     setSelected("");
-    router.refresh();
-  }
-
-  async function handleDelete() {
-    setLoading(true);
-    await supabase.from("items").delete().eq("id", item.id);
-    setLoading(false);
     router.refresh();
   }
 
@@ -63,7 +58,7 @@ export default function UnattachedItemCard({ item, wishlists }: Props) {
           <Button
             variant="ghost"
             size="icon-sm"
-            onClick={handleDelete}
+            onClick={() => setRemoving(true)}
             disabled={loading}
             title="Delete item"
             className="shrink-0"
@@ -71,6 +66,8 @@ export default function UnattachedItemCard({ item, wishlists }: Props) {
             <IconX />
           </Button>
         </div>
+
+        {removing && <RemoveItemConfirm itemId={item.id} isForYou onCancel={() => setRemoving(false)} />}
 
         {item.url && (
           <a

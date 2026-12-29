@@ -17,6 +17,8 @@ export default function LoginPage() {
       provider: "google",
       options: {
         redirectTo: callback.toString(),
+        // Otherwise Google silently reuses the last account, even after signing out here
+        queryParams: { prompt: "select_account" },
       },
     });
   }

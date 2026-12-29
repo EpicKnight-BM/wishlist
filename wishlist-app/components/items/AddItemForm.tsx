@@ -35,6 +35,8 @@ export default function AddItemForm({ userId, isSecret, wishlistId, wishlists }:
   const [quantity, setQuantity] = useState("1");
   const [getByLabel, setGetByLabel] = useState("");
   const [selectedWishlistId, setSelectedWishlistId] = useState(wishlistId ?? "");
+  // Secret gifts are usually added by the person buying them, so this starts ticked
+  const [buyingIt, setBuyingIt] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -47,7 +49,7 @@ export default function AddItemForm({ userId, isSecret, wishlistId, wishlists }:
     const parsedPrice = price ? parseFloat(price) : null;
     const parsedQty = parseInt(quantity, 10) || 1;
 
-    const { error: dbError } = await supabase.from("items").insert({
+    const { data: created, error: dbError } = await supabase.from("items").insert({
       wishlist_id: selectedWishlistId || null,
       added_by_user_id: userId,
       is_secret_gift: isSecret,
@@ -57,14 +59,26 @@ export default function AddItemForm({ userId, isSecret, wishlistId, wishlists }:
       url: url.trim() || null,
       quantity: parsedQty,
       get_by_label: getByLabel.trim() || null,
-    });
+    }).select("id").single();
 
-    if (dbError) {
-      setError(dbError.message);
+    if (dbError || !created) {
+      setError(dbError?.message ?? "Failed to add the item");
       setLoading(false);
       return;
     }
 
+    if (isSecret && buyingIt) {
+      const { error: claimError } = await supabase.from("claims").insert({
+        item_id: created.id,
+        claimed_by_user_id: userId,
+        quantity_claimed: parsedQty,
+      });
+      // The item exists either way, so don't leave the form open to be sent twice
+      if (claimError) alert("The gift was added, but it still shows as free. Press \"I'll get this\" on it.");
+    }
+
+    setLoading(false);
+    setBuyingIt(true);
     setOpen(false);
     setName(""); setDescription(""); setPrice(""); setUrl(""); setQuantity("1"); setGetByLabel("");
     if (!wishlistId) setSelectedWishlistId("");
@@ -145,6 +159,22 @@ export default function AddItemForm({ userId, isSecret, wishlistId, wishlists }:
                 ))}
               </SelectContent>
             </Select>
+          )}
+          {isSecret && (
+            <label className="flex items-start gap-2 text-sm text-foreground cursor-pointer">
+              <input
+                type="checkbox"
+                checked={buyingIt}
+                onChange={(e) => setBuyingIt(e.target.checked)}
+                className="mt-0.5 size-4 accent-primary"
+              />
+              <span>
+                I&apos;m buying this
+                <span className="block text-xs text-muted-foreground">
+                  Shows as taken, so nobody else buys it. Untick if it&apos;s just an idea.
+                </span>
+              </span>
+            </label>
           )}
           {error && <p className="text-xs text-destructive">{error}</p>}
           <div className="flex gap-2">
