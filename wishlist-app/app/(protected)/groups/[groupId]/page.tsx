@@ -80,11 +80,11 @@ export default async function GroupPage({ params }: Props) {
 
       {/* Members */}
       <section>
-        <div className="flex items-center justify-between mb-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
           <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
             Members ({members?.length ?? 0})
           </h2>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <InviteByEmailButton groupId={groupId} />
             <AddManagedProfileButton
               groupId={groupId}
