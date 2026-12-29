@@ -188,6 +188,7 @@ export interface Database {
           get_by_label: string | null;
           quantity: number;
           category: string | null;
+          removed_at: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -280,7 +281,8 @@ export interface Database {
     Views: Record<string, never>;
     Functions: {
       is_group_member: { Args: { p_group_id: string }; Returns: boolean };
-      item_has_claims: { Args: { p_item_id: string }; Returns: boolean };
+      item_is_bought: { Args: { p_item_id: string }; Returns: boolean };
+      remove_item: { Args: { p_item_id: string }; Returns: undefined };
       delete_group: { Args: { p_group_id: string }; Returns: void };
       reset_invite_code: { Args: { p_group_id: string }; Returns: string };
       can_act_as: { Args: { p_target_user_id: string; p_acting_user_id: string }; Returns: boolean };

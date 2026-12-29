@@ -8,7 +8,7 @@ Group gift-list app where wishlist owners never see who claimed what — so surp
 - **Groups** — permanent groups (family, friends, coworkers) for recurring occasions, joined via invite code. Groups are the sharing mechanism, not the browsing one: group pages are pure admin (members + invite code)
 - **Wishlists** — owned by one user, shared with any number of groups. A wishlist page shows who else it's shared with, grouped by group, so givers can coordinate
 - **Items** — added to a wishlist, or kept unattached in a personal item pool until assigned
-- **Claims** — group members claim items to signal "I've got this"; the wishlist owner never sees claim status, only a warning if they try to delete a claimed item
+- **Claims** — group members claim items to signal "I've got this"; the wishlist owner never sees claim status, only a hint when removing an item someone has already bought. Givers keep their claim if the owner removes the item
 - **Secret gift items** — items other members add for someone, hidden from that person entirely
 
 ### Navigation

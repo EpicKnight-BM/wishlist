@@ -7,73 +7,71 @@ import type { Item, Claim, User } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { IconX, IconMinus, IconPlus, IconCheck, IconShoppingCart } from "@tabler/icons-react";
+import { IconX, IconMinus, IconPlus } from "@tabler/icons-react";
+import RemoveItemConfirm from "./RemoveItemConfirm";
 
 interface Props {
   item: Item;
   claims: (Claim & { users: User })[];
   currentUserId: string;
   isOwner: boolean;
-  wishlistOwnerId: string;
+  ownerName: string;
 }
 
-export default function ItemCard({ item, claims, currentUserId, isOwner, wishlistOwnerId }: Props) {
+export default function ItemCard({ item, claims, currentUserId, isOwner, ownerName }: Props) {
   const router = useRouter();
   const supabase = createClient();
   const [loading, setLoading] = useState(false);
-  const [deleteConfirm, setDeleteConfirm] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [removing, setRemoving] = useState(false);
   const [claimQty, setClaimQty] = useState(1);
 
   const totalClaimed = claims.reduce((sum, c) => sum + c.quantity_claimed, 0);
   const myClaim = claims.find((c) => c.claimed_by_user_id === currentUserId);
   const available = item.quantity - totalClaimed;
+  const qtyToClaim = Math.max(1, Math.min(claimQty, available));
+
+  // Runs one claim change, then reloads the list so everyone's latest claims show.
+  async function save(action: PromiseLike<{ error: { message: string } | null }>) {
+    setLoading(true);
+    setError(null);
+    const { error: dbError } = await action;
+    if (dbError) {
+      setError(
+        dbError.message.includes("ITEM_TAKEN")
+          ? "Someone just claimed this. The list now shows what's left."
+          : dbError.message.includes("ITEM_REMOVED")
+            ? "This item was just removed from the list."
+            : "That didn't work. Please try again."
+      );
+    }
+    setLoading(false);
+    router.refresh();
+  }
 
   async function handleClaim() {
-    setLoading(true);
-    if (myClaim) {
-      // Unclaim
-      await supabase.from("claims").delete().eq("id", myClaim.id);
-    } else {
-      // Claim
-      await supabase.from("claims").insert({
+    await save(
+      supabase.from("claims").insert({
         item_id: item.id,
         claimed_by_user_id: currentUserId,
-        quantity_claimed: claimQty,
-      });
-      setClaimQty(1);
-    }
-    setLoading(false);
-    router.refresh();
+        quantity_claimed: qtyToClaim,
+      })
+    );
+    setClaimQty(1);
   }
 
-  async function handleDelete() {
-    if (!deleteConfirm) {
-      // Check if item has claims via the safety function
-      const { data } = await supabase.rpc("item_has_claims", { p_item_id: item.id });
-      if (data) {
-        setDeleteConfirm(true); // Show the warning
-        return;
-      }
-    }
-    setLoading(true);
-    await supabase.from("items").delete().eq("id", item.id);
-    setLoading(false);
-    router.refresh();
-  }
-
-  async function handleMarkPurchased() {
+  async function handleUnclaim() {
     if (!myClaim) return;
-    setLoading(true);
-    await supabase
-      .from("claims")
-      .update({ is_purchased: !myClaim.is_purchased })
-      .eq("id", myClaim.id);
-    setLoading(false);
-    router.refresh();
+    await save(supabase.from("claims").delete().eq("id", myClaim.id));
+  }
+
+  async function handleSetPurchased(isPurchased: boolean) {
+    if (!myClaim) return;
+    await save(supabase.from("claims").update({ is_purchased: isPurchased }).eq("id", myClaim.id));
   }
 
   const canEdit = item.added_by_user_id === currentUserId;
-  const canClaim = !isOwner && currentUserId !== wishlistOwnerId;
+  const isRemoved = Boolean(item.removed_at);
 
   return (
     <Card size="sm">
@@ -100,11 +98,11 @@ export default function ItemCard({ item, claims, currentUserId, isOwner, wishlis
           </div>
 
           {/* Delete button (item adder only) */}
-          {canEdit && (
+          {canEdit && !isRemoved && (
             <Button
               variant="ghost"
               size="icon-sm"
-              onClick={handleDelete}
+              onClick={() => setRemoving(true)}
               disabled={loading}
               title="Remove item"
               className="shrink-0"
@@ -114,34 +112,16 @@ export default function ItemCard({ item, claims, currentUserId, isOwner, wishlis
           )}
         </div>
 
-        {/* Delete warning (shown to owner when item is claimed) */}
-        {deleteConfirm && (
-          <div className="bg-muted border border-border rounded-none p-3 text-sm text-foreground">
-            <p className="font-medium mb-2">⚠️ Someone may have already planned to get this for you — are you sure you want to remove it?</p>
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setDeleteConfirm(false)}
-                className="flex-1"
-              >
-                Keep it
-              </Button>
-              <Button
-                variant="destructive"
-                size="sm"
-                onClick={async () => {
-                  setLoading(true);
-                  await supabase.from("items").delete().eq("id", item.id);
-                  setLoading(false);
-                  router.refresh();
-                }}
-                className="flex-1"
-              >
-                Remove anyway
-              </Button>
-            </div>
-          </div>
+        {removing && <RemoveItemConfirm itemId={item.id} isForYou={isOwner} onCancel={() => setRemoving(false)} />}
+
+        {/* Only people who had claimed the item still see it after it's removed */}
+        {isRemoved && (
+          <p className="bg-muted border border-border p-3 text-sm text-foreground">
+            {item.is_secret_gift
+              ? "The person who suggested this removed it."
+              : `${ownerName} removed this from the list.`}{" "}
+            It&apos;s up to you whether you still give it.
+          </p>
         )}
 
         {/* Product link */}
@@ -168,67 +148,71 @@ export default function ItemCard({ item, claims, currentUserId, isOwner, wishlis
                       <img src={c.users.profile_image} alt={c.users.name} className="w-4 h-4 rounded-full" />
                     )}
                     <span>
-                      <strong className="text-foreground">{c.claimed_by_user_id === currentUserId ? "You" : c.users.name}</strong> claimed {c.quantity_claimed > 1 ? `× ${c.quantity_claimed}` : ""}
-                      {c.is_purchased && " · ✅ Purchased"}
+                      <strong className="text-foreground">{c.claimed_by_user_id === currentUserId ? "You" : c.users.name}</strong>{" "}
+                      {c.is_purchased
+                        ? "bought this ✅"
+                        : c.claimed_by_user_id === currentUserId ? "are getting this" : "is getting this"}
+                      {c.quantity_claimed > 1 && ` × ${c.quantity_claimed}`}
                     </span>
                   </div>
                 ))}
               </div>
             ) : (
-              <p className="text-xs text-muted-foreground">Not yet claimed</p>
+              <p className="text-xs text-muted-foreground">Still free</p>
             )}
 
             {/* Availability */}
-            {item.quantity > 1 && (
+            {item.quantity > 1 && !isRemoved && (
               <p className="text-xs text-muted-foreground">{available} of {item.quantity} still available</p>
             )}
 
-            {/* Claim / Unclaim button */}
-            {available > 0 || myClaim ? (
+            {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
+
+            {/* Free → "I'll get this" → "I bought it" */}
+            {myClaim?.is_purchased ? (
+              <Button variant="ghost" size="sm" onClick={() => handleSetPurchased(false)} disabled={loading}>
+                Undo &quot;bought&quot;
+              </Button>
+            ) : myClaim ? (
+              <div className="flex flex-wrap gap-2">
+                <Button onClick={() => handleSetPurchased(true)} disabled={loading} className="flex-1">
+                  I bought it
+                </Button>
+                <Button variant="ghost" onClick={handleUnclaim} disabled={loading} className="px-3">
+                  Changed my mind
+                </Button>
+              </div>
+            ) : available > 0 && !isRemoved ? (
               <div className="flex gap-2">
-                {!myClaim && available > 1 && (
+                {available > 1 && (
                   <div className="flex items-center border border-input">
                     <Button
                       variant="ghost"
                       size="icon-sm"
-                      onClick={() => setClaimQty((q) => Math.max(1, q - 1))}
-                      disabled={loading || claimQty <= 1}
+                      onClick={() => setClaimQty(qtyToClaim - 1)}
+                      disabled={loading || qtyToClaim <= 1}
+                      aria-label="Fewer"
                     >
                       <IconMinus />
                     </Button>
-                    <span className="px-2 text-sm font-medium text-foreground min-w-6 text-center">{claimQty}</span>
+                    <span className="px-2 text-sm font-medium text-foreground min-w-6 text-center">{qtyToClaim}</span>
                     <Button
                       variant="ghost"
                       size="icon-sm"
-                      onClick={() => setClaimQty((q) => Math.min(available, q + 1))}
-                      disabled={loading || claimQty >= available}
+                      onClick={() => setClaimQty(qtyToClaim + 1)}
+                      disabled={loading || qtyToClaim >= available}
+                      aria-label="More"
                     >
                       <IconPlus />
                     </Button>
                   </div>
                 )}
-                <Button
-                  variant={myClaim ? "outline" : "default"}
-                  onClick={handleClaim}
-                  disabled={loading}
-                  className="flex-1"
-                >
-                  {loading ? "…" : myClaim ? "Unclaim" : "Claim"}
+                <Button onClick={handleClaim} disabled={loading} className="flex-1">
+                  I&apos;ll get this
                 </Button>
-                {myClaim && (
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    onClick={handleMarkPurchased}
-                    disabled={loading}
-                    title={myClaim.is_purchased ? "Mark as not purchased" : "Mark as purchased"}
-                  >
-                    {myClaim.is_purchased ? <IconCheck /> : <IconShoppingCart />}
-                  </Button>
-                )}
               </div>
             ) : (
-              <p className="text-xs text-center text-muted-foreground italic">Fully claimed</p>
+              <p className="text-xs text-center text-muted-foreground italic">Taken</p>
             )}
           </div>
         )}
