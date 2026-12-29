@@ -13,21 +13,25 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { IconX } from "@tabler/icons-react";
+import { IconPencil, IconX } from "@tabler/icons-react";
+import EditItemForm from "@/components/items/EditItemForm";
 import RemoveItemConfirm from "@/components/items/RemoveItemConfirm";
 
 interface Props {
   item: Item;
   wishlists: { id: string; title: string }[];
+  /** False for a child's items */
+  isForYou: boolean;
 }
 
-export default function UnattachedItemCard({ item, wishlists }: Props) {
+export default function UnattachedItemCard({ item, wishlists, isForYou }: Props) {
   const router = useRouter();
   const supabase = createClient();
   const [attaching, setAttaching] = useState(false);
   const [selected, setSelected] = useState("");
   const [loading, setLoading] = useState(false);
   const [removing, setRemoving] = useState(false);
+  const [editing, setEditing] = useState(false);
 
   async function handleAttach() {
     if (!selected) return;
@@ -55,19 +59,35 @@ export default function UnattachedItemCard({ item, wishlists }: Props) {
               {item.quantity > 1 && <span>Qty: {item.quantity}</span>}
             </div>
           </div>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={() => setRemoving(true)}
-            disabled={loading}
-            title="Delete item"
-            className="shrink-0"
-          >
-            <IconX />
-          </Button>
+          {!editing && (
+            <div className="flex shrink-0 -mr-2">
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                onClick={() => { setEditing(true); setRemoving(false); }}
+                disabled={loading}
+                title="Edit item"
+                aria-label="Edit item"
+              >
+                <IconPencil />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                onClick={() => setRemoving(true)}
+                disabled={loading}
+                title="Delete item"
+                aria-label="Delete item"
+              >
+                <IconX />
+              </Button>
+            </div>
+          )}
         </div>
 
-        {removing && <RemoveItemConfirm itemId={item.id} isForYou onCancel={() => setRemoving(false)} />}
+        {removing && <RemoveItemConfirm itemId={item.id} isForYou={isForYou} onCancel={() => setRemoving(false)} />}
+
+        {editing && <EditItemForm item={item} isForYou={isForYou} onClose={() => setEditing(false)} />}
 
         {item.url && (
           <a

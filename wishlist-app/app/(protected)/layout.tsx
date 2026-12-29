@@ -33,13 +33,16 @@ export default async function AppLayout({
             <span>Wishlist</span>
           </Link>
           <nav className="hidden sm:flex items-center gap-1 text-sm">
-            <Link href="/items" className="px-3 py-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
+            <Link href="/items" className="px-2 md:px-3 py-1.5 whitespace-nowrap text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
               My Items
             </Link>
-            <Link href="/wishlists" className="px-3 py-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
+            <Link href="/wishlists" className="px-2 md:px-3 py-1.5 whitespace-nowrap text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
               My Wishlists
             </Link>
-            <Link href="/groups" className="px-3 py-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
+            <Link href="/gifts" className="px-2 md:px-3 py-1.5 whitespace-nowrap text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
+              My Gifts
+            </Link>
+            <Link href="/groups" className="px-2 md:px-3 py-1.5 whitespace-nowrap text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
               Groups
             </Link>
           </nav>
@@ -51,7 +54,7 @@ export default async function AppLayout({
                 className="w-8 h-8 rounded-full object-cover border border-border"
               />
             )}
-            <span className="text-sm text-muted-foreground hidden sm:block">{profile?.name}</span>
+            <span className="text-sm text-muted-foreground whitespace-nowrap hidden lg:block">{profile?.name}</span>
             <ThemeToggle />
             <SignOutButton />
           </div>

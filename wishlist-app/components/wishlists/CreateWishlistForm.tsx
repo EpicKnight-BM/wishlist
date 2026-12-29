@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { todayForInput } from "@/lib/dates";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -48,7 +49,11 @@ export default function CreateWishlistForm({ userId, managedProfiles = [] }: Pro
       .single();
 
     if (dbError || !data) {
-      setError(dbError?.message ?? "Failed to create wishlist");
+      setError(
+        dbError?.message.includes("DATE_IN_PAST")
+          ? "The date can't be in the past."
+          : dbError?.message ?? "Failed to create wishlist"
+      );
       setLoading(false);
       return;
     }
@@ -102,6 +107,8 @@ export default function CreateWishlistForm({ userId, managedProfiles = [] }: Pro
           />
           <Input
             type="date"
+            aria-label="Occasion date (optional)"
+            min={todayForInput()}
             value={occasionDate}
             onChange={(e) => setOccasionDate(e.target.value)}
           />

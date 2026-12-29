@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { IconX } from "@tabler/icons-react";
 import { cn } from "@/lib/utils";
+import LeaveGroupDialog from "./LeaveGroupDialog";
 
 const LAST_ADMIN_MESSAGE =
   "They're the only admin left — promote someone else first, or delete the group instead.";
@@ -36,9 +37,10 @@ export default function MemberList({
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [leaving, setLeaving] = useState(false);
   const canManage = Boolean(groupId && currentUserId);
 
-  async function handleRemove(memberUserId: string, isSelf: boolean) {
+  async function handleRemove(memberUserId: string) {
     if (!groupId) return;
     setBusyId(memberUserId);
     setError(null);
@@ -62,12 +64,7 @@ export default function MemberList({
       return;
     }
 
-    // Once you leave, RLS hides this group from you — bounce back to the list.
-    if (isSelf) {
-      router.push("/groups");
-    } else {
-      router.refresh();
-    }
+    router.refresh();
   }
 
   async function handleToggleRole(memberUserId: string, currentRole: "admin" | "member") {
@@ -133,14 +130,12 @@ export default function MemberList({
               {canManage &&
                 (pending ? (
                   <span className="flex items-center gap-1 ml-1">
-                    <span className="text-xs text-muted-foreground">
-                      {isSelf ? "Leave?" : "Remove?"}
-                    </span>
+                    <span className="text-xs text-muted-foreground">Remove?</span>
                     <Button
                       variant="destructive"
                       size="xs"
                       disabled={busy}
-                      onClick={() => handleRemove(u.id, isSelf)}
+                      onClick={() => handleRemove(u.id)}
                     >
                       Yes
                     </Button>
@@ -156,7 +151,7 @@ export default function MemberList({
                 ) : isSelf ? (
                   <button
                     type="button"
-                    onClick={() => setPendingId(u.id)}
+                    onClick={() => setLeaving(true)}
                     className="text-xs text-muted-foreground hover:text-destructive ml-1"
                   >
                     Leave
@@ -180,6 +175,7 @@ export default function MemberList({
       </div>
 
       {error && <p className="text-xs text-destructive mt-2">{error}</p>}
+      {leaving && groupId && <LeaveGroupDialog groupId={groupId} onClose={() => setLeaving(false)} />}
     </div>
   );
 }
