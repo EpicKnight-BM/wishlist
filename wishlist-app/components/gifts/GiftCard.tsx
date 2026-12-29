@@ -15,6 +15,26 @@ interface Props {
   gift: MyGift;
 }
 
+/** The occasion passed and the list closed before this was ticked off */
+const isListClosed = (gift: MyGift) => gift.wishlist_id === null && gift.list_closed_at !== null;
+
+/** What happened to the gift on the owner's side, if anything */
+function giftNote(gift: MyGift): string | null {
+  const name = gift.person_name;
+  // Comes first: whatever happened to the list, there's nothing left to give
+  if (gift.received_at) return `${name} has this now.`;
+  if (gift.list_deleted_at) {
+    const date = new Date(gift.list_deleted_at).toLocaleDateString();
+    return `${name} deleted this list on ${date}. It's up to you whether you still give it.`;
+  }
+  if (gift.removed_at) {
+    return gift.is_secret_gift ? "The person who suggested this removed it." : `${name} removed this from the list.`;
+  }
+  if (isListClosed(gift)) return `${name}'s list has closed. Keep this here if you still have to give it.`;
+  if (!gift.can_open_list) return `You no longer have access to ${name}'s list.`;
+  return null;
+}
+
 export default function GiftCard({ gift }: Props) {
   const router = useRouter();
   const supabase = createClient();
@@ -37,15 +57,8 @@ export default function GiftCard({ gift }: Props) {
   const changes = itemChanges(gift.seen_item, gift);
   const tooMany = gift.total_claimed > gift.quantity;
   const received = gift.received_at !== null;
-  const note = gift.removed_at
-    ? gift.is_secret_gift
-      ? "The person who suggested this removed it."
-      : `${gift.person_name} removed this from the list.`
-    : received
-      ? `${gift.person_name} has this now.`
-      : !gift.can_open_list
-        ? `You no longer have access to ${gift.person_name}'s list.`
-        : null;
+  const listClosed = isListClosed(gift);
+  const note = giftNote(gift);
   // Nothing left to change your mind about, only to tidy up
   const settled = received || gift.removed_at !== null || !gift.can_open_list;
 
@@ -99,7 +112,7 @@ export default function GiftCard({ gift }: Props) {
           )}
           {(settled || !gift.is_purchased) && (
             <Button variant="ghost" size="sm" onClick={drop} disabled={loading} className="px-2">
-              {received ? "Clear" : gift.is_purchased ? "Not giving it" : "Changed my mind"}
+              {received || listClosed ? "Clear" : gift.is_purchased ? "Not giving it" : "Changed my mind"}
             </Button>
           )}
         </div>

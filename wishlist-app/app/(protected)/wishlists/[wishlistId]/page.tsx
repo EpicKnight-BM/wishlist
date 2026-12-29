@@ -6,7 +6,9 @@ import ItemCard from "@/components/items/ItemCard";
 import AddItemForm from "@/components/items/AddItemForm";
 import AddSecretItemForm from "@/components/items/AddSecretItemForm";
 import MemberList from "@/components/groups/MemberList";
+import DeleteWishlistButton from "@/components/wishlists/DeleteWishlistButton";
 import EditWishlistButton from "@/components/wishlists/EditWishlistButton";
+import { closingDate } from "@/lib/dates";
 
 interface Props {
   params: Promise<{ wishlistId: string }>;
@@ -65,8 +67,11 @@ export default async function WishlistDetailPage({ params, searchParams }: Props
   const owner = wishlist.users as unknown as User;
   const managedByMe = owner.managed_by_user_id === user.id;
   const canEdit = isOwner || managedByMe;
+  const today = new Date().toISOString().slice(0, 10);
   const occasionPassed =
-    wishlist.occasion_date !== null && wishlist.occasion_date <= new Date().toISOString().slice(0, 10);
+    wishlist.occasion_date !== null && wishlist.occasion_date <= today;
+  const dayAfter = wishlist.occasion_date !== null && wishlist.occasion_date < today;
+  const closesOn = wishlist.occasion_date && new Date(closingDate(wishlist.occasion_date)).toLocaleDateString();
 
   // Fetch items — RLS hides secret gift items from owner
   const { data: items } = await supabase
@@ -116,17 +121,33 @@ export default async function WishlistDetailPage({ params, searchParams }: Props
               {wishlist.occasion_date &&
                 ` · ${new Date(wishlist.occasion_date).toLocaleDateString()}`}
             </p>
+            {closesOn && <p className="text-xs text-muted-foreground mt-0.5">Closes on {closesOn}</p>}
           </div>
         </div>
         {wishlist.description && (
           <p className="text-foreground/80 mt-2">{wishlist.description}</p>
         )}
         {canEdit && (
-          <div className="mt-3">
+          <div className="flex flex-wrap items-center gap-2 mt-3">
             <EditWishlistButton wishlist={wishlist} />
+            <DeleteWishlistButton
+              wishlistId={wishlist.id}
+              title={wishlist.title}
+              itemCount={regularItems.length}
+              isForYou={isOwner}
+            />
           </div>
         )}
       </div>
+
+      {/* After the occasion: tick off what arrived before the list closes */}
+      {canEdit && dayAfter && regularItems.some((i) => !i.received_at) && (
+        <div className="bg-muted border border-border p-4 text-sm text-foreground">
+          🎉 <strong>{isOwner ? "What did you get?" : `What did ${owner.name} get?`}</strong> Press{" "}
+          &quot;{isOwner ? "I got this" : "Got this"}&quot; on each item that arrived. The list closes on {closesOn},
+          and the rest moves to {isOwner ? "My Items" : `${owner.name}'s items`}.
+        </div>
+      )}
 
       {/* Owner privacy notice */}
       {isOwner && (

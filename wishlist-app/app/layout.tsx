@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { Geist, Geist_Mono } from "next/font/google";
+import ThemeInit from "@/components/theme/ThemeInit";
 import { cn } from "@/lib/utils";
 
 const geistMono = Geist_Mono({subsets:['latin'],variable:'--font-mono'});
@@ -19,22 +20,11 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-const themeInitScript = `
-(function () {
-  try {
-    var stored = localStorage.getItem("theme");
-    var dark = stored ? stored === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
-    if (dark) document.documentElement.classList.add("dark");
-  } catch (e) {}
-})();
-`;
-
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={cn( geist.variable, "font-mono", geistMono.variable)} suppressHydrationWarning>
       <body>
-        {/* Applies the saved/system theme before hydration to avoid a flash of the wrong theme */}
-        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <ThemeInit />
         {children}
       </body>
     </html>

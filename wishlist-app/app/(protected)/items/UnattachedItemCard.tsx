@@ -32,12 +32,32 @@ export default function UnattachedItemCard({ item, wishlists, isForYou }: Props)
   const [loading, setLoading] = useState(false);
   const [removing, setRemoving] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [confirmBought, setConfirmBought] = useState(false);
+  const [error, setError] = useState(false);
 
   async function handleAttach() {
     if (!selected) return;
     setLoading(true);
-    await supabase.from("items").update({ wishlist_id: selected }).eq("id", item.id);
+    setError(false);
+
+    // A late gift from a list that has closed may still be on its way
+    if (!confirmBought) {
+      const { data: bought, error: checkError } = await supabase.rpc("item_is_bought", { p_item_id: item.id });
+      if (checkError || bought) {
+        if (checkError) setError(true);
+        else setConfirmBought(true);
+        setLoading(false);
+        return;
+      }
+    }
+
+    const { error: dbError } = await supabase.from("items").update({ wishlist_id: selected }).eq("id", item.id);
     setLoading(false);
+    if (dbError) {
+      setError(true);
+      return;
+    }
+    setConfirmBought(false);
     setAttaching(false);
     setSelected("");
     router.refresh();
@@ -103,31 +123,40 @@ export default function UnattachedItemCard({ item, wishlists, isForYou }: Props)
         {/* Attach to wishlist */}
         {wishlists.length > 0 && (
           attaching ? (
-            <div className="flex gap-2">
-              <Select
-                items={Object.fromEntries(wishlists.map((w) => [w.id, w.title]))}
-                value={selected}
-                onValueChange={(v) => setSelected(v ?? "")}
-              >
-                <SelectTrigger className="flex-1 border-b border-input">
-                  <SelectValue placeholder="— choose wishlist —" />
-                </SelectTrigger>
-                <SelectContent>
-                  {wishlists.map((w) => (
-                    <SelectItem key={w.id} value={w.id}>{w.title}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Button onClick={handleAttach} disabled={!selected || loading} size="sm">
-                {loading ? "…" : "Attach"}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => { setAttaching(false); setSelected(""); }}
-              >
-                Cancel
-              </Button>
+            <div className="space-y-2">
+              <div className="flex flex-wrap gap-2">
+                <Select
+                  items={Object.fromEntries(wishlists.map((w) => [w.id, w.title]))}
+                  value={selected}
+                  onValueChange={(v) => setSelected(v ?? "")}
+                >
+                  <SelectTrigger className="flex-1 min-w-40 border-b border-input">
+                    <SelectValue placeholder="— choose wishlist —" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {wishlists.map((w) => (
+                      <SelectItem key={w.id} value={w.id}>{w.title}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Button onClick={handleAttach} disabled={!selected || loading} size="sm">
+                  {loading ? "…" : confirmBought ? "Attach anyway" : "Attach"}
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => { setAttaching(false); setSelected(""); setConfirmBought(false); setError(false); }}
+                >
+                  Cancel
+                </Button>
+              </div>
+              {confirmBought && (
+                <p role="alert" className="bg-muted border border-border p-3 text-sm text-foreground">
+                  {isForYou ? "🎁 Someone may already have this for you." : "🎁 Someone has already bought this."} Put it
+                  on the list anyway?
+                </p>
+              )}
+              {error && <p role="alert" className="text-xs text-destructive">That didn&apos;t work. Please try again.</p>}
             </div>
           ) : (
             <Button size="sm" onClick={() => setAttaching(true)}>

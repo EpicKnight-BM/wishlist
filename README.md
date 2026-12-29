@@ -6,7 +6,7 @@ Group gift-list app where wishlist owners never see who claimed what — so surp
 
 - **People** — the home page: everyone you share at least one group with. Open a person to see the wishlists of theirs you can view
 - **Groups** — permanent groups (family, friends, coworkers) for recurring occasions, joined via invite code. Groups are the sharing mechanism, not the browsing one: group pages are pure admin (members + invite code)
-- **Wishlists** — owned by one user, shared with any number of groups. A wishlist page shows who else it's shared with, grouped by group, so givers can coordinate
+- **Wishlists** — owned by one user, shared with any number of groups. A wishlist page shows who else it's shared with, grouped by group, so givers can coordinate. A list with an occasion date closes 30 days after it: received items go, the rest move back to the owner's loose items
 - **Items** — added to a wishlist, or kept unattached in a personal item pool until assigned
 - **Claims** — group members claim items to signal "I've got this"; the wishlist owner never sees claim status, only a hint when removing, changing or ticking off an item someone has already bought. Givers keep their claim if the owner removes the item, and see exactly what changed if it's edited. Losing access to a list frees claims that weren't bought yet
 - **Secret gift items** — items other members add for someone, hidden from that person entirely
@@ -46,7 +46,7 @@ npm install
 
 ### 2. Set up Supabase
 
-Create a project at [supabase.com](https://supabase.com), then run the migrations in `wishlist-app/supabase/migrations/` against it, in order (via the SQL editor or the Supabase CLI).
+Create a project at [supabase.com](https://supabase.com), then run the migrations in `wishlist-app/supabase/migrations/` against it, in order (via the SQL editor or the Supabase CLI). The last one schedules a nightly clean-up job with the `pg_cron` extension.
 
 Enable Google as an OAuth provider under **Authentication → Providers**.
 

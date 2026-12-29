@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { todayForInput } from "@/lib/dates";
+import { CLOSING_NOTE, todayForInput } from "@/lib/dates";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -112,6 +112,7 @@ export default function CreateWishlistForm({ userId, managedProfiles = [] }: Pro
             value={occasionDate}
             onChange={(e) => setOccasionDate(e.target.value)}
           />
+          {occasionDate && <p className="text-xs text-muted-foreground">{CLOSING_NOTE}</p>}
           {error && <p className="text-xs text-destructive">{error}</p>}
           <div className="flex gap-2">
             <Button
