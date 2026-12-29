@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import SignOutButton from "@/components/auth/SignOutButton";
 import ThemeToggle from "@/components/theme/ThemeToggle";
+import MobileNav from "@/components/nav/MobileNav";
 
 export default async function AppLayout({
   children,
@@ -58,9 +59,11 @@ export default async function AppLayout({
       </header>
 
       {/* Page content */}
-      <main className="flex-1 max-w-4xl mx-auto w-full px-4 py-8">
+      <main className="flex-1 max-w-4xl mx-auto w-full px-4 pt-8 pb-28 sm:pb-8">
         {children}
       </main>
+
+      <MobileNav />
     </div>
   );
 }

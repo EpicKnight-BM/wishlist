@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { Geist, Geist_Mono } from "next/font/google";
 import { cn } from "@/lib/utils";
@@ -10,6 +10,13 @@ const geist = Geist({subsets:['latin'],variable:'--font-sans'});
 export const metadata: Metadata = {
   title: "Wishlist — Surprise preserved",
   description: "The wishlist app where owners never see claim status.",
+  // Google sometimes refuses profile pictures when told which site is asking for them
+  referrer: "same-origin",
+};
+
+export const viewport: Viewport = {
+  // Lets the phone tab bar sit clear of the iPhone home indicator
+  viewportFit: "cover",
 };
 
 const themeInitScript = `
