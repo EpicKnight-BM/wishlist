@@ -2,7 +2,9 @@ import { createClient } from "@/lib/supabase/server";
 import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
 import type { User, Item, Claim } from "@/lib/types";
+import Avatar from "@/components/Avatar";
 import ItemCard from "@/components/items/ItemCard";
+import ItemList from "@/components/items/ItemList";
 import AddItemForm from "@/components/items/AddItemForm";
 import AddSecretItemForm from "@/components/items/AddSecretItemForm";
 import MemberList from "@/components/groups/MemberList";
@@ -110,9 +112,7 @@ export default async function WishlistDetailPage({ params, searchParams }: Props
           {backLabel}
         </Link>
         <div className="flex items-center gap-3 mt-2">
-          {owner.profile_image && (
-            <img src={owner.profile_image} alt={owner.name} className="w-8 h-8 rounded-full" />
-          )}
+          <Avatar name={owner.name} image={owner.profile_image} size={32} />
           <div>
             <h1 className="text-2xl font-heading font-bold text-foreground uppercase tracking-wider">{wishlist.title}</h1>
             <p className="text-sm text-muted-foreground">
@@ -188,20 +188,15 @@ export default async function WishlistDetailPage({ params, searchParams }: Props
         {regularItems.length === 0 ? (
           <p className="text-muted-foreground text-sm">No items yet.</p>
         ) : (
-          <div className="grid gap-3">
-            {regularItems.map((item) => (
-              <ItemCard
-                key={item.id}
-                item={item as Item}
-                claims={claimsByItem.get(item.id) ?? []}
-                currentUserId={user.id}
-                isOwner={isOwner}
-                ownerName={owner.name}
-                canManageList={canEdit}
-                occasionPassed={occasionPassed}
-              />
-            ))}
-          </div>
+          <ItemList
+            items={regularItems as Item[]}
+            claimsByItem={Object.fromEntries(claimsByItem)}
+            currentUserId={user.id}
+            isOwner={isOwner}
+            ownerName={owner.name}
+            canManageList={canEdit}
+            occasionPassed={occasionPassed}
+          />
         )}
 
         {canEdit && (

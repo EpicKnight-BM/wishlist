@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
+import Avatar from "@/components/Avatar";
 import { Badge } from "@/components/ui/badge";
 import CreateWishlistForm from "@/components/wishlists/CreateWishlistForm";
 
@@ -69,13 +70,7 @@ export default async function PersonPage({ params }: Props) {
           ← People
         </Link>
         <div className="flex items-center gap-3 mt-2">
-          {person.profile_image && (
-            <img
-              src={person.profile_image}
-              alt={person.name}
-              className="w-12 h-12 rounded-full object-cover border border-border"
-            />
-          )}
+          <Avatar name={person.name} image={person.profile_image} size={48} className="border border-border" />
           <div>
             <h1 className="text-2xl font-heading font-bold text-foreground uppercase tracking-wider">
               {person.name}

@@ -5,6 +5,7 @@ import type { User } from "@/lib/types";
 import InviteByEmailButton from "./InviteByEmailButton";
 import AddManagedProfileButton from "./AddManagedProfileButton";
 import DeleteGroupButton from "./DeleteGroupButton";
+import CopyInviteLinkButton from "./CopyInviteLinkButton";
 import ResetInviteCodeButton from "./ResetInviteCodeButton";
 import MemberList from "@/components/groups/MemberList";
 
@@ -74,6 +75,7 @@ export default async function GroupPage({ params }: Props) {
         <div className="text-right text-xs text-muted-foreground">
           <p>Invite code</p>
           <p className="font-mono font-bold text-foreground text-base">{group.invite_code}</p>
+          <CopyInviteLinkButton inviteCode={group.invite_code} />
           {membership.role === "admin" && <ResetInviteCodeButton groupId={groupId} />}
         </div>
       </div>

@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import type { GiftNotice, MyGift } from "@/lib/types";
+import Avatar from "@/components/Avatar";
 import GiftCard from "@/components/gifts/GiftCard";
 import GiftNotices from "@/components/gifts/GiftNotices";
 
@@ -38,7 +39,7 @@ function Section({ title, gifts }: { title: string; gifts: MyGift[] }) {
       {byPerson(gifts).map((person) => (
         <div key={person.id} className="space-y-3">
           <div className="flex items-center gap-2">
-            {person.image && <img src={person.image} alt="" className="w-6 h-6 rounded-full" />}
+            <Avatar name={person.name} image={person.image} size={24} />
             <p className="font-semibold text-foreground">{person.name}</p>
             {person.next && (
               <p className="text-xs text-muted-foreground">{new Date(person.next).toLocaleDateString()}</p>
