@@ -319,12 +319,26 @@ export interface Database {
           }
         ];
       };
+      email_preferences: {
+        Row: {
+          user_id: string;
+          changes: boolean;
+          reminders: boolean;
+        };
+        Insert: Record<string, never>;
+        Update: Record<string, never>;
+        Relationships: [];
+      };
       gift_notices: {
         Row: {
           id: string;
           user_id: string;
           item_name: string;
           person_name: string;
+          /** removed_from_group, group_deleted or list_unshared. Null on notices from before emails existed. */
+          reason: string | null;
+          /** The group or list it happened to */
+          place: string | null;
           created_at: string;
         };
         Insert: Record<string, never>;
@@ -342,6 +356,11 @@ export interface Database {
         Args: { p_group_id: string };
         Returns: { claim_id: string; item_name: string; person_name: string; is_purchased: boolean }[];
       };
+      set_email_preferences: { Args: { p_changes: boolean; p_reminders: boolean }; Returns: undefined };
+      /** Service role only, like the two below. Returns DueEmail[] (lib/email/notifications.ts). */
+      take_due_emails: { Args: { p_limit?: number }; Returns: unknown };
+      mark_email_sent: { Args: { p_id: string }; Returns: undefined };
+      unsubscribe_from_emails: { Args: { p_token: string; p_topic: string }; Returns: boolean };
       wishlist_has_bought_items: { Args: { p_wishlist_id: string }; Returns: boolean };
       delete_wishlist: { Args: { p_wishlist_id: string }; Returns: undefined };
       leave_group: { Args: { p_group_id: string; p_free_claim_ids?: string[] }; Returns: undefined };

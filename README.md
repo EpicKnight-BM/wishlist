@@ -10,6 +10,7 @@ Group gift-list app where wishlist owners never see who claimed what — so surp
 - **Items** — added to a wishlist, or kept unattached in a personal item pool until assigned
 - **Claims** — group members claim items to signal "I've got this"; the wishlist owner never sees claim status, only a hint when removing, changing or ticking off an item someone has already bought. Givers keep their claim if the owner removes the item, and see exactly what changed if it's edited. Losing access to a list frees claims that weren't bought yet
 - **Secret gift items** — items other members add for someone, hidden from that person entirely
+- **Emails** — givers hear when a gift changes, is removed or is no longer needed (one email, an hour after the owner's last change), when they lose access to a group, and a week before an occasion if something is still unbought. Owners are reminded to tick off what they got. Owners are never told anything about claims. Each person can switch emails off in Settings. Off until switched on, see below
 
 ### Navigation
 
@@ -24,6 +25,8 @@ The app is organized around people rather than groups:
 /wishlists            Your own wishlists — create, and share into groups
 /gifts                My Gifts — everything you're giving, across all lists
 /items                Your items, and those of any child profile you manage
+/settings             Which emails you get
+/unsubscribe          Opened from an email, works signed out
 ```
 
 A viewer only ever sees the groups they themselves belong to in a wishlist's "Shared with" section, so a wishlist shared with two unrelated circles never exposes one to the other.
@@ -46,7 +49,7 @@ npm install
 
 ### 2. Set up Supabase
 
-Create a project at [supabase.com](https://supabase.com), then run the migrations in `wishlist-app/supabase/migrations/` against it, in order (via the SQL editor or the Supabase CLI). The last one schedules a nightly clean-up job with the `pg_cron` extension.
+Create a project at [supabase.com](https://supabase.com), then run the migrations in `wishlist-app/supabase/migrations/` against it, in order (via the SQL editor or the Supabase CLI). Some of them schedule jobs with the `pg_cron` extension, and the email one also uses `pg_net`.
 
 Enable Google as an OAuth provider under **Authentication → Providers**.
 
@@ -59,6 +62,21 @@ cp .env.local.example .env.local
 Fill in `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` from your Supabase project's **Settings → API**.
 
 To send group invitation emails, also set `RESEND_API_KEY` from [resend.com/api-keys](https://resend.com/api-keys). Until you verify your own domain in Resend, the default `onboarding@resend.dev` sender only delivers to the address your Resend account is registered with — set `RESEND_FROM_EMAIL` to an address on your verified domain to reach anyone else. Without a key the rest of the app works fine; only the "Invite by email" button reports that it isn't configured.
+
+#### Switch on notification emails
+
+These need the site to be online, because the database calls it to send them. Until then nothing is queued or sent.
+
+1. Verify your domain in Resend and set `RESEND_API_KEY` and `RESEND_FROM_EMAIL` on the website
+2. Set `NEXT_PUBLIC_SITE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and `EMAIL_SENDER_SECRET` (a long random string) there too
+3. Run this in Supabase, with your address and the same secret:
+
+```sql
+update public.email_settings
+set enabled = true, site_url = 'https://your-site', secret = 'the same secret';
+```
+
+To stop all of them again, set `enabled = false`.
 
 ### 4. Run the dev server
 

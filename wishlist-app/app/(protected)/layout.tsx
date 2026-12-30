@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import SignOutButton from "@/components/auth/SignOutButton";
 import ThemeToggle from "@/components/theme/ThemeToggle";
+import { IconSettings } from "@tabler/icons-react";
+import { Button } from "@/components/ui/button";
 import MobileNav from "@/components/nav/MobileNav";
 
 export default async function AppLayout({
@@ -32,7 +34,7 @@ export default async function AppLayout({
             <span>🎁</span>
             <span>Wishlist</span>
           </Link>
-          <nav className="hidden sm:flex items-center gap-1 text-sm">
+          <nav className="hidden md:flex items-center gap-1 text-sm">
             <Link href="/items" className="px-2 md:px-3 py-1.5 whitespace-nowrap text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
               My Items
             </Link>
@@ -46,7 +48,7 @@ export default async function AppLayout({
               Groups
             </Link>
           </nav>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1 sm:gap-3">
             {profile?.profile_image && (
               <img
                 src={profile.profile_image}
@@ -55,14 +57,26 @@ export default async function AppLayout({
               />
             )}
             <span className="text-sm text-muted-foreground whitespace-nowrap hidden lg:block">{profile?.name}</span>
-            <ThemeToggle />
+            <div className="flex items-center">
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                title="Settings"
+                aria-label="Settings"
+                nativeButton={false}
+                render={<Link href="/settings" />}
+              >
+                <IconSettings />
+              </Button>
+              <ThemeToggle />
+            </div>
             <SignOutButton />
           </div>
         </div>
       </header>
 
       {/* Page content */}
-      <main className="flex-1 max-w-4xl mx-auto w-full px-4 pt-8 pb-28 sm:pb-8">
+      <main className="flex-1 max-w-4xl mx-auto w-full px-4 pt-8 pb-28 md:pb-8">
         {children}
       </main>
 

@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "@/lib/types";
 
 // Everything under app/(protected)
-const SIGNED_IN_PATHS = ["/dashboard", "/gifts", "/groups", "/items", "/people", "/wishlists"];
+const SIGNED_IN_PATHS = ["/dashboard", "/gifts", "/groups", "/items", "/people", "/settings", "/wishlists"];
 
 export async function proxy(request: NextRequest) {
   // Guard: skip auth checks if env vars aren't configured yet

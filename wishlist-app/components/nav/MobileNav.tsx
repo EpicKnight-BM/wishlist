@@ -13,14 +13,14 @@ const TABS = [
   { href: "/groups", label: "Groups", icon: IconUsersGroup, activeFor: ["/groups"] },
 ];
 
-/** Bottom tab bar for phones. From the `sm` breakpoint up, the links in the header take over. */
+/** Bottom tab bar for phones and small tablets. From the `md` breakpoint up, the links in the header take over. */
 export default function MobileNav() {
   const pathname = usePathname();
 
   return (
     <nav
       aria-label="Main"
-      className="sm:hidden fixed bottom-0 inset-x-0 z-10 bg-background border-t border-border pb-[env(safe-area-inset-bottom)]"
+      className="md:hidden fixed bottom-0 inset-x-0 z-10 bg-background border-t border-border pb-[env(safe-area-inset-bottom)]"
     >
       <ul className="grid grid-cols-5">
         {TABS.map(({ href, label, icon: Icon, activeFor }) => {

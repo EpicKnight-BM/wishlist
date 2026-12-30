@@ -131,6 +131,15 @@ export default function MemberList({
                 (pending ? (
                   <span className="flex items-center gap-1 ml-1">
                     <span className="text-xs text-muted-foreground">Remove?</span>
+                    {/* Cancel takes the spot the X had, so a double-click can't remove anyone */}
+                    <Button
+                      variant="outline"
+                      size="xs"
+                      disabled={busy}
+                      onClick={() => setPendingId(null)}
+                    >
+                      Cancel
+                    </Button>
                     <Button
                       variant="destructive"
                       size="xs"
@@ -138,14 +147,6 @@ export default function MemberList({
                       onClick={() => handleRemove(u.id)}
                     >
                       Yes
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="xs"
-                      disabled={busy}
-                      onClick={() => setPendingId(null)}
-                    >
-                      No
                     </Button>
                   </span>
                 ) : isSelf ? (

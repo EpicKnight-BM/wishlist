@@ -1,5 +1,6 @@
 "use server";
 
+import { escapeHtml } from "@/lib/email/layout";
 import { createClient } from "@/lib/supabase/server";
 import { headers } from "next/headers";
 import { Resend } from "resend";
@@ -119,13 +120,4 @@ function inviteHtml({
     <span style="font-family:monospace;font-weight:700;color:#374151">${escapeHtml(inviteCode)}</span>
   </p>
 </div>`.trim();
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
 }
