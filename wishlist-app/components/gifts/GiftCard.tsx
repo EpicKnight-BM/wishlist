@@ -42,6 +42,7 @@ export default function GiftCard({ gift }: Props) {
   const supabase = createClient();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
+  const [confirmingGiven, setConfirmingGiven] = useState(false);
 
   async function save(action: PromiseLike<{ error: unknown }>) {
     setLoading(true);
@@ -56,6 +57,8 @@ export default function GiftCard({ gift }: Props) {
     save(supabase.from("claims").update({ is_purchased: isPurchased }).eq("id", gift.claim_id));
   const drop = () => save(supabase.from("claims").delete().eq("id", gift.claim_id));
 
+  const markGiven = () => save(supabase.rpc("give_secret_gift", { p_claim_id: gift.claim_id }));
+
   const changes = itemChanges(gift.seen_item, gift);
   const tooMany = gift.total_claimed > gift.quantity;
   const received = gift.received_at !== null;
@@ -63,6 +66,8 @@ export default function GiftCard({ gift }: Props) {
   const note = giftNote(gift);
   // Nothing left to change your mind about, only to tidy up
   const settled = received || gift.removed_at !== null || !gift.can_open_list;
+  // The owner can't see a secret gift, so they can't tick it off themselves
+  const canMarkGiven = gift.is_secret_gift && gift.is_purchased && !settled;
 
   return (
     <Card size="sm">
@@ -106,7 +111,26 @@ export default function GiftCard({ gift }: Props) {
 
         {error && <p role="alert" className="text-xs text-destructive">That didn&apos;t work. Please try again.</p>}
 
+        {confirmingGiven && canMarkGiven && (
+          <div className="bg-muted border border-border p-3 text-sm text-foreground">
+            <p>Done with this one? It disappears from the list and from here.</p>
+            <div className="flex gap-2 mt-3">
+              <Button variant="outline" size="sm" onClick={() => setConfirmingGiven(false)} disabled={loading} className="flex-1">
+                Not yet
+              </Button>
+              <Button size="sm" onClick={markGiven} disabled={loading} className="flex-1">
+                Yes, I gave it
+              </Button>
+            </div>
+          </div>
+        )}
+
         <div className="flex flex-wrap gap-2">
+          {canMarkGiven && !confirmingGiven && (
+            <Button size="sm" onClick={() => setConfirmingGiven(true)} disabled={loading}>
+              I gave it
+            </Button>
+          )}
           {!gift.is_purchased && !received && (
             <Button size="sm" onClick={() => setPurchased(true)} disabled={loading}>
               I bought it

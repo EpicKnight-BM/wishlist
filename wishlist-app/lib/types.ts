@@ -145,6 +145,8 @@ export interface Database {
           occasion_date: string | null;
           /** Never set on rows the app can read: deleted lists only show up through my_gifts() */
           deleted_at: string | null;
+          /** The one everyone starts with. No date, can't be deleted. */
+          is_general: boolean;
           created_at: string;
           updated_at: string;
         };
@@ -175,7 +177,8 @@ export interface Database {
           id: string;
           wishlist_id: string;
           group_id: string;
-          added_by: string;
+          /** Null once that account is deleted */
+          added_by: string | null;
           added_at: string;
         };
         Insert: {
@@ -234,6 +237,8 @@ export interface Database {
           received_at: string | null;
           /** Set while the item is loose because its list closed */
           list_closed_at: string | null;
+          /** Set on a copy of a favourite */
+          from_favourite_id: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -286,6 +291,30 @@ export interface Database {
           }
         ];
       };
+      gift_preferences: {
+        Row: {
+          id: string;
+          user_id: string;
+          kind: "favourite" | "avoid";
+          name: string;
+          created_at: string;
+        };
+        Insert: {
+          user_id: string;
+          kind: "favourite" | "avoid";
+          name: string;
+        };
+        Update: Record<string, never>;
+        Relationships: [
+          {
+            foreignKeyName: "gift_preferences_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          }
+        ];
+      };
       claims: {
         Row: {
           id: string;
@@ -296,6 +325,7 @@ export interface Database {
           is_purchased: boolean;
           /** The item as the giver last saw it */
           seen_item: ItemSnapshot | null;
+          purchased_at: string | null;
           claimed_at: string;
           updated_at: string;
         };
@@ -375,6 +405,8 @@ export interface Database {
       delete_wishlist: { Args: { p_wishlist_id: string }; Returns: undefined };
       leave_group: { Args: { p_group_id: string; p_free_claim_ids?: string[] }; Returns: undefined };
       my_gifts: { Args: Record<string, never>; Returns: MyGift[] };
+      claim_favourite: { Args: { p_favourite_id: string; p_wishlist_id: string }; Returns: undefined };
+      give_secret_gift: { Args: { p_claim_id: string }; Returns: undefined };
       remove_item: { Args: { p_item_id: string }; Returns: undefined };
       delete_group: { Args: { p_group_id: string }; Returns: void };
       reset_invite_code: { Args: { p_group_id: string }; Returns: string };
@@ -385,6 +417,7 @@ export interface Database {
 }
 
 // Convenience shorthand types
+export type GiftPreference = Database["public"]["Tables"]["gift_preferences"]["Row"];
 export type User = Database["public"]["Tables"]["users"]["Row"];
 export type Group = Database["public"]["Tables"]["groups"]["Row"];
 export type GroupMember = Database["public"]["Tables"]["group_members"]["Row"];
