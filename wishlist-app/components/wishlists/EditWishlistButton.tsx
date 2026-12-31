@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
 interface Props {
-  wishlist: Pick<Wishlist, "id" | "title" | "description" | "occasion_date">;
+  wishlist: Pick<Wishlist, "id" | "title" | "description" | "occasion_date" | "is_general">;
 }
 
 export default function EditWishlistButton({ wishlist }: Props) {
@@ -83,17 +83,23 @@ export default function EditWishlistButton({ wishlist }: Props) {
               <Label htmlFor="wishlist-title">Title</Label>
               <Input id="wishlist-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={100} />
             </div>
-            <div>
-              <Label htmlFor="wishlist-date">Occasion date (optional)</Label>
-              <Input
-                id="wishlist-date"
-                type="date"
-                min={todayForInput()}
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-              />
-              {date && <p className="text-xs text-muted-foreground mt-1">{CLOSING_NOTE}</p>}
-            </div>
+            {wishlist.is_general ? (
+              <p className="text-xs text-muted-foreground">
+                This list is always there, so it has no date and can&apos;t be deleted. Make a new list for an occasion.
+              </p>
+            ) : (
+              <div>
+                <Label htmlFor="wishlist-date">Occasion date (optional)</Label>
+                <Input
+                  id="wishlist-date"
+                  type="date"
+                  min={todayForInput()}
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                />
+                {date && <p className="text-xs text-muted-foreground mt-1">{CLOSING_NOTE}</p>}
+              </div>
+            )}
             <div>
               <Label htmlFor="wishlist-description">Description (optional)</Label>
               <Textarea

@@ -7,9 +7,11 @@ Group gift-list app where wishlist owners never see who claimed what — so surp
 - **People** — the home page: everyone you share at least one group with. Open a person to see the wishlists of theirs you can view
 - **Groups** — permanent groups (family, friends, coworkers) for recurring occasions, joined via invite code. Groups are the sharing mechanism, not the browsing one: group pages are pure admin (members + invite code)
 - **Wishlists** — owned by one user, shared with any number of groups. A wishlist page shows who else it's shared with, grouped by group, so givers can coordinate. A list with an occasion date closes 30 days after it: received items go, the rest move back to the owner's loose items
+- **General wishlist** — everyone, children's profiles included, starts with one. It has no date, can't be deleted, and is shared with every group they join; they can take it out of a group
+- **Gift hints** — "Always happy with" and "Please don't", for everyone who shares a group with the person. "I'll get this" on a favourite puts a copy on one of the person's lists as a secret gift, already claimed; the favourite itself never changes
 - **Items** — things someone wants, with an optional price in any of the supported currencies, a link and a quantity. They're on a wishlist, or loose in My Items, which only the owner sees. The owner can star what they want most, and press "I got this" when they have something
 - **Claims** — a giver presses "I'll get this" and later "I bought it", and can add a short note. Everyone else who can see the list sees who is getting what, except the owner, who sees none of it. When the owner is about to remove, change or tick off something already bought, they only get a hint that someone may already have it. If an item is removed, its givers keep it in My Gifts; if it's edited, they see what changed. Someone who loses access to a list loses their claims on it, except for what they've already bought
-- **Secret gift items** — items other members add for someone, hidden from that person entirely
+- **Secret gift items** — items other members add for someone, hidden from that person entirely. Since they can't tick it off, the giver presses "I gave it" in My Gifts
 - **Emails** — givers hear when a gift changes, is removed or is no longer needed (one email, an hour after the owner's last change), when they lose access to a group, and a week before an occasion if something is still unbought. Owners are reminded to tick off what they got. Owners are never told anything about claims. Each person can switch emails off in Settings. Off until switched on, see below
 
 ### Navigation
@@ -18,11 +20,11 @@ The app is organized around people rather than groups:
 
 ```
 /dashboard            People — everyone you share a group with
-/people/[userId]      One person's wishlists (404 unless you share a group)
+/people/[userId]      One person's wishlists and gift hints (404 unless you share a group)
 /wishlists/[id]       A wishlist: items, claims, and its "Shared with" section
 /groups               Your groups (nav link)
 /groups/[groupId]     Group admin — members + invite code
-/wishlists            Your own wishlists — create, and share into groups
+/wishlists            Your own wishlists and gift hints — create, and share into groups
 /gifts                My Gifts — everything you're giving, across all lists
 /items                Your items, and those of any child profile you manage
 /settings             Which emails you get

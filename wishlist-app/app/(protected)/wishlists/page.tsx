@@ -2,6 +2,8 @@ import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import type { Group } from "@/lib/types";
+import { loadPreferences } from "@/lib/gift-preferences";
+import GiftHints from "@/components/people/GiftHints";
 import CreateWishlistForm from "@/components/wishlists/CreateWishlistForm";
 import WishlistGroupBadges from "@/components/wishlists/WishlistGroupBadges";
 import ShareWishlistButton from "./ShareWishlistButton";
@@ -29,7 +31,10 @@ export default async function WishlistsPage() {
     .from("wishlists")
     .select("*, wishlist_groups(id, group_id, groups(id, name))")
     .in("user_id", ownerIds)
+    .order("is_general", { ascending: false })
     .order("created_at", { ascending: false });
+
+  const preferences = await loadPreferences(supabase, ownerIds);
 
   // All groups the user belongs to (for the share modal)
   const { data: memberships } = await supabase
@@ -124,6 +129,26 @@ export default async function WishlistsPage() {
       <div className="max-w-sm">
         <CreateWishlistForm userId={user.id} managedProfiles={managedProfiles ?? []} />
       </div>
+
+      {ownerIds.map((id) => (
+        <section key={id}>
+          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
+            {id === user.id ? "My gift hints" : `${managedNameById.get(id)}'s gift hints`}
+          </h2>
+          <p className="text-sm text-muted-foreground mt-0.5 mb-3">
+            {id === user.id
+              ? "For people who don't know what to get you. Everyone in your groups sees these, all year round."
+              : "Everyone in their groups sees these, all year round."}
+          </p>
+          <GiftHints
+            personId={id}
+            personName={managedNameById.get(id) ?? ""}
+            currentUserId={user.id}
+            preferences={preferences.filter((p) => p.user_id === id)}
+            canEdit
+          />
+        </section>
+      ))}
     </div>
   );
 }

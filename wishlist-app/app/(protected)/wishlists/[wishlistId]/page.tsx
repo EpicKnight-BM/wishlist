@@ -11,6 +11,7 @@ import MemberList from "@/components/groups/MemberList";
 import DeleteWishlistButton from "@/components/wishlists/DeleteWishlistButton";
 import EditWishlistButton from "@/components/wishlists/EditWishlistButton";
 import { closingDate } from "@/lib/dates";
+import { loadPreferences } from "@/lib/gift-preferences";
 
 interface Props {
   params: Promise<{ wishlistId: string }>;
@@ -95,6 +96,11 @@ export default async function WishlistDetailPage({ params, searchParams }: Props
     claimsByItem.set(claim.item_id, list);
   }
 
+  // For givers who find nothing on the list, or are about to add something themselves
+  const preferences = isOwner ? [] : await loadPreferences(supabase, [wishlist.user_id]);
+  const favourites = preferences.filter((p) => p.kind === "favourite").map((p) => p.name);
+  const avoid = preferences.filter((p) => p.kind === "avoid").map((p) => p.name);
+
   // RLS only returns removed items to people who had claimed them
   const removedItems = (items ?? []).filter((i) => i.removed_at);
   const regularItems = (items ?? []).filter((i) => !i.removed_at && !i.is_secret_gift);
@@ -130,12 +136,14 @@ export default async function WishlistDetailPage({ params, searchParams }: Props
         {canEdit && (
           <div className="flex flex-wrap items-center gap-2 mt-3">
             <EditWishlistButton wishlist={wishlist} />
-            <DeleteWishlistButton
-              wishlistId={wishlist.id}
-              title={wishlist.title}
-              itemCount={regularItems.length}
-              isForYou={isOwner}
-            />
+            {!wishlist.is_general && (
+              <DeleteWishlistButton
+                wishlistId={wishlist.id}
+                title={wishlist.title}
+                itemCount={regularItems.length}
+                isForYou={isOwner}
+              />
+            )}
           </div>
         )}
       </div>
@@ -204,6 +212,16 @@ export default async function WishlistDetailPage({ params, searchParams }: Props
             <AddItemForm wishlistId={wishlistId} userId={user.id} isSecret={false} />
           </div>
         )}
+
+        {favourites.length > 0 && (
+          <p className="mt-4 bg-muted border border-border p-4 text-sm text-foreground break-words">
+            💛 Nothing right for you here? {owner.name} is always happy with{" "}
+            <strong>{favourites.slice(0, 3).join(", ")}</strong>.{" "}
+            <Link href={`/people/${wishlist.user_id}#hints`} className="text-primary-text hover:underline">
+              See gift hints →
+            </Link>
+          </p>
+        )}
       </section>
 
       {/* Items you had claimed that are no longer on the list */}
@@ -259,7 +277,7 @@ export default async function WishlistDetailPage({ params, searchParams }: Props
           )}
 
           <div className="mt-4">
-            <AddSecretItemForm wishlistId={wishlistId} userId={user.id} />
+            <AddSecretItemForm wishlistId={wishlistId} userId={user.id} ownerName={owner.name} avoid={avoid} />
           </div>
         </section>
       )}

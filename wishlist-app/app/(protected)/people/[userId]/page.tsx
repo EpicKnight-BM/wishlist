@@ -4,7 +4,9 @@ import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import Avatar from "@/components/Avatar";
 import { Badge } from "@/components/ui/badge";
+import GiftHints from "@/components/people/GiftHints";
 import CreateWishlistForm from "@/components/wishlists/CreateWishlistForm";
+import { loadFavouriteCopies, loadPreferences } from "@/lib/gift-preferences";
 
 interface Props {
   params: Promise<{ userId: string }>;
@@ -58,9 +60,22 @@ export default async function PersonPage({ params }: Props) {
     .from("wishlists")
     .select("*, wishlist_groups(id, group_id, groups(id, name))")
     .eq("user_id", userId)
+    .order("is_general", { ascending: true })
     .order("created_at", { ascending: false });
 
-  // Future: "Preferences" section (sizes, favorite stores, etc.) — no `preferences` table yet
+  const preferences = await loadPreferences(supabase, [userId]);
+  const copies = await loadFavouriteCopies(supabase, preferences);
+
+  // Where a favourite can go: the next occasion first, the general wishlist last
+  const today = new Date().toISOString().slice(0, 10);
+  const listsForFavourites = (wishlists ?? [])
+    .filter((w) => !w.occasion_date || w.occasion_date >= today)
+    .sort(
+      (a, b) =>
+        Number(a.is_general) - Number(b.is_general) ||
+        (a.occasion_date ?? "9999").localeCompare(b.occasion_date ?? "9999")
+    )
+    .map((w) => ({ id: w.id, title: w.title }));
 
   return (
     <div className="space-y-8">
@@ -134,6 +149,22 @@ export default async function PersonPage({ params }: Props) {
           </div>
         )}
       </section>
+
+      {(managedByMe || preferences.length > 0) && (
+        <section id="hints" className="scroll-mt-20">
+          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Gift hints</h2>
+          <p className="text-sm text-muted-foreground mt-0.5 mb-3">For when you don&apos;t know what to get.</p>
+          <GiftHints
+            personId={userId}
+            personName={person.name}
+            currentUserId={user.id}
+            preferences={preferences}
+            canEdit={managedByMe}
+            copies={copies}
+            lists={listsForFavourites}
+          />
+        </section>
+      )}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { User } from "@/lib/types";
@@ -36,6 +36,7 @@ export default function MemberList({
   const router = useRouter();
   const supabase = createClient();
   const [pendingId, setPendingId] = useState<string | null>(null);
+  const askedAt = useRef(0);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
@@ -43,6 +44,8 @@ export default function MemberList({
 
   async function handleRemove(memberUserId: string) {
     if (!groupId) return;
+    // The second half of a double-click on the X, not an answer
+    if (Date.now() - askedAt.current < 600) return;
     setBusyId(memberUserId);
     setError(null);
 
@@ -130,7 +133,6 @@ export default function MemberList({
                 (pending ? (
                   <span className="flex items-center gap-1 ml-1">
                     <span className="text-xs text-muted-foreground">Remove?</span>
-                    {/* Cancel takes the spot the X had, so a double-click can't remove anyone */}
                     <Button
                       variant="outline"
                       size="xs"
@@ -161,7 +163,7 @@ export default function MemberList({
                     <Button
                       variant="ghost"
                       size="icon-xs"
-                      onClick={() => setPendingId(u.id)}
+                      onClick={() => { askedAt.current = Date.now(); setPendingId(u.id); }}
                       title={`Remove ${u.name}`}
                       className="-mr-1"
                     >
