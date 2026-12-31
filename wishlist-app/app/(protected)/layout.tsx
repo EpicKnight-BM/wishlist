@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import Link from "next/link";
+import Avatar from "@/components/Avatar";
 import SignOutButton from "@/components/auth/SignOutButton";
 import ThemeToggle from "@/components/theme/ThemeToggle";
 import { IconSettings } from "@tabler/icons-react";
@@ -49,13 +50,7 @@ export default async function AppLayout({
             </Link>
           </nav>
           <div className="flex items-center gap-1 sm:gap-3">
-            {profile?.profile_image && (
-              <img
-                src={profile.profile_image}
-                alt={profile.name}
-                className="w-8 h-8 rounded-full object-cover border border-border"
-              />
-            )}
+            {profile && <Avatar name={profile.name} image={profile.profile_image} size={32} className="border border-border" />}
             <span className="text-sm text-muted-foreground whitespace-nowrap hidden lg:block">{profile?.name}</span>
             <div className="flex items-center">
               <Button

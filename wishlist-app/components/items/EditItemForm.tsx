@@ -3,7 +3,9 @@
 import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { lastCurrency, rememberCurrency } from "@/lib/money";
 import type { Item } from "@/lib/types";
+import CurrencySelect from "./CurrencySelect";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -23,6 +25,8 @@ export default function EditItemForm({ item, isForYou, onClose }: Props) {
   const [name, setName] = useState(item.name);
   const [description, setDescription] = useState(item.description ?? "");
   const [price, setPrice] = useState(item.price?.toString() ?? "");
+  // Without a price, the saved currency was never really chosen
+  const [currency, setCurrency] = useState(() => (item.price == null ? lastCurrency() : item.currency));
   const [quantity, setQuantity] = useState(String(item.quantity));
   const [url, setUrl] = useState(item.url ?? "");
   const [getByLabel, setGetByLabel] = useState(item.get_by_label ?? "");
@@ -46,6 +50,7 @@ export default function EditItemForm({ item, isForYou, onClose }: Props) {
       name: name.trim(),
       description: description.trim() || null,
       price: price ? parseFloat(price) : null,
+      currency,
       quantity: parseInt(quantity, 10) || 1,
       url: url.trim() || null,
       get_by_label: getByLabel.trim() || null,
@@ -81,6 +86,7 @@ export default function EditItemForm({ item, isForYou, onClose }: Props) {
       setError("Couldn't save. Please try again.");
       return;
     }
+    if (next.price !== null) rememberCurrency(currency);
     onClose();
     router.refresh();
   }
@@ -101,10 +107,13 @@ export default function EditItemForm({ item, isForYou, onClose }: Props) {
           rows={2}
         />
       </div>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-[1fr_4.5rem] gap-3">
         <div>
-          <Label htmlFor={`${id}-price`}>Price ($)</Label>
-          <Input id={`${id}-price`} type="number" min="0" step="0.01" value={price} onChange={edit(setPrice)} />
+          <Label htmlFor={`${id}-price`}>Price</Label>
+          <div className="flex gap-3">
+            <Input id={`${id}-price`} type="number" min="0" step="0.01" value={price} onChange={edit(setPrice)} />
+            <CurrencySelect value={currency} onChange={setCurrency} />
+          </div>
         </div>
         <div>
           <Label htmlFor={`${id}-quantity`}>Quantity</Label>

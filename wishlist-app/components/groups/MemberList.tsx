@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { User } from "@/lib/types";
+import Avatar from "@/components/Avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { IconX } from "@tabler/icons-react";
@@ -109,9 +110,7 @@ export default function MemberList({
               key={u.id}
               className="flex items-center gap-2 bg-card border border-border rounded-full px-3 py-1.5"
             >
-              {u.profile_image && (
-                <img src={u.profile_image} alt={u.name} className="w-5 h-5 rounded-full" />
-              )}
+              <Avatar name={u.name} image={u.profile_image} size={20} />
               <span className="text-sm text-foreground">{u.name}</span>
               {m.role === "admin" && <Badge variant="secondary">admin</Badge>}
               {isManaged && <Badge variant="outline">managed</Badge>}

@@ -8,6 +8,8 @@ export type ItemSnapshot = {
   name: string;
   description: string | null;
   price: number | null;
+  /** Missing on snapshots from before items had a currency */
+  currency?: string;
   url: string | null;
   quantity: number;
 };
@@ -32,6 +34,8 @@ export type MyGift = ItemSnapshot & {
   list_deleted_at: string | null;
   list_closed_at: string | null;
   total_claimed: number;
+  /** Your own note on the claim */
+  notes: string | null;
 };
 
 export interface Database {
@@ -217,6 +221,8 @@ export interface Database {
           name: string;
           description: string | null;
           price: number | null;
+          currency: string;
+          most_wanted: boolean;
           url: string | null;
           image_url: string | null;
           get_by_date: string | null;
@@ -239,6 +245,8 @@ export interface Database {
           name: string;
           description?: string | null;
           price?: number | null;
+          currency?: string;
+          most_wanted?: boolean;
           url?: string | null;
           image_url?: string | null;
           get_by_date?: string | null;
@@ -251,6 +259,8 @@ export interface Database {
           name?: string;
           description?: string | null;
           price?: number | null;
+          currency?: string;
+          most_wanted?: boolean;
           url?: string | null;
           image_url?: string | null;
           get_by_date?: string | null;

@@ -1,3 +1,4 @@
+import { formatPrice } from "@/lib/money";
 import type { ItemSnapshot } from "@/lib/types";
 
 export interface ItemChange {
@@ -7,7 +8,6 @@ export interface ItemChange {
 }
 
 const text = (value: string | null | undefined) => value?.trim() || "—";
-const money = (value: number | null | undefined) => (value == null ? "—" : `$${Number(value).toFixed(2)}`);
 
 /** What the owner changed since the giver last saw the item. */
 export function itemChanges(seen: ItemSnapshot | null, item: ItemSnapshot): ItemChange[] {
@@ -15,7 +15,7 @@ export function itemChanges(seen: ItemSnapshot | null, item: ItemSnapshot): Item
   const fields: ItemChange[] = [
     { label: "Name", from: text(seen.name), to: text(item.name) },
     { label: "Description", from: text(seen.description), to: text(item.description) },
-    { label: "Price", from: money(seen.price), to: money(item.price) },
+    { label: "Price", from: formatPrice(seen.price, seen.currency), to: formatPrice(item.price, item.currency) },
     { label: "Link", from: text(seen.url), to: text(item.url) },
     { label: "Quantity", from: String(seen.quantity), to: String(item.quantity) },
   ];

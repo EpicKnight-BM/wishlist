@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import Link from "next/link";
+import { formatPrice } from "@/lib/money";
 import type { Item } from "@/lib/types";
 import AddItemForm from "@/components/items/AddItemForm";
 import UnattachedItemCard from "./UnattachedItemCard";
@@ -104,7 +105,7 @@ export default async function ItemsPage() {
                             <p className="text-sm text-muted-foreground mt-0.5 truncate">{item.description}</p>
                           )}
                           {item.price != null && (
-                            <p className="text-xs text-muted-foreground mt-0.5">${Number(item.price).toFixed(2)}</p>
+                            <p className="text-xs text-muted-foreground mt-0.5">{formatPrice(item.price, item.currency)}</p>
                           )}
                         </div>
                         {item.wishlists && (

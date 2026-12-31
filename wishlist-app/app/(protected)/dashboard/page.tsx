@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import type { User } from "@/lib/types";
 import { Card, CardContent } from "@/components/ui/card";
+import Avatar from "@/components/Avatar";
 import { Badge } from "@/components/ui/badge";
 
 interface Person {
@@ -75,13 +76,7 @@ export default async function DashboardPage() {
               <Card className="h-full hover:ring-ring/50 transition-all">
                 <CardContent>
                   <div className="flex items-center gap-3">
-                    {p.user.profile_image && (
-                      <img
-                        src={p.user.profile_image}
-                        alt={p.user.name}
-                        className="w-10 h-10 rounded-full object-cover border border-border"
-                      />
-                    )}
+                    <Avatar name={p.user.name} image={p.user.profile_image} size={40} className="border border-border" />
                     <h2 className="font-semibold text-foreground text-lg">{p.user.name}</h2>
                     {p.user.managed_by_user_id === user.id && (
                       <Badge variant="secondary">managed by you</Badge>

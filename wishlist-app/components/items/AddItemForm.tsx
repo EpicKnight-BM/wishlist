@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { CURRENCIES, lastCurrency, rememberCurrency } from "@/lib/money";
+import CurrencySelect from "./CurrencySelect";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -33,6 +35,7 @@ export default function AddItemForm({ userId, isSecret, wishlistId, forUserId, w
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [price, setPrice] = useState("");
+  const [currency, setCurrency] = useState(CURRENCIES[0]);
   const [url, setUrl] = useState("");
   const [quantity, setQuantity] = useState("1");
   const [getByLabel, setGetByLabel] = useState("");
@@ -59,6 +62,7 @@ export default function AddItemForm({ userId, isSecret, wishlistId, forUserId, w
       name: name.trim(),
       description: description.trim() || null,
       price: parsedPrice,
+      currency,
       url: url.trim() || null,
       quantity: parsedQty,
       get_by_label: getByLabel.trim() || null,
@@ -80,6 +84,7 @@ export default function AddItemForm({ userId, isSecret, wishlistId, forUserId, w
       if (claimError) alert("The gift was added, but it still shows as free. Press \"I'll get this\" on it.");
     }
 
+    if (parsedPrice !== null) rememberCurrency(currency);
     setLoading(false);
     setBuyingIt(true);
     setOpen(false);
@@ -90,7 +95,7 @@ export default function AddItemForm({ userId, isSecret, wishlistId, forUserId, w
 
   if (!open) {
     return (
-      <Button onClick={() => setOpen(true)}>
+      <Button onClick={() => { setCurrency(lastCurrency()); setOpen(true); }}>
         + Add item
       </Button>
     );
@@ -116,15 +121,16 @@ export default function AddItemForm({ userId, isSecret, wishlistId, forUserId, w
             placeholder="Description (color, size, style…)"
             rows={2}
           />
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-[1fr_auto_4rem] gap-3">
             <Input
               type="number"
               value={price}
               onChange={(e) => setPrice(e.target.value)}
-              placeholder="Price ($)"
+              placeholder="Price"
               min="0"
               step="0.01"
             />
+            <CurrencySelect value={currency} onChange={setCurrency} />
             <Input
               type="number"
               value={quantity}

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { formatPrice } from "@/lib/money";
 import type { Item } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -74,7 +75,7 @@ export default function UnattachedItemCard({ item, wishlists, isForYou }: Props)
             )}
             <div className="flex gap-3 mt-1 text-xs text-muted-foreground">
               {item.price != null && (
-                <span className="font-medium text-foreground">${(item.price as number).toFixed(2)}</span>
+                <span className="font-medium text-foreground">{formatPrice(item.price, item.currency)}</span>
               )}
               {item.quantity > 1 && <span>Qty: {item.quantity}</span>}
             </div>
